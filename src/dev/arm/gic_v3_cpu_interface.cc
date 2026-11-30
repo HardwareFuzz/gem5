@@ -881,20 +881,23 @@ Gicv3CPUInterface::setMiscReg(int misc_reg, RegVal val)
               return;
           }
 
-          Gicv3::GroupId group = inSecureState() ? Gicv3::G1S : Gicv3::G1NS;
+          const int active_group = highestActiveGroup();
 
-          if (highestActiveGroup() == Gicv3::G0S) {
+          if (active_group < 0 || active_group == Gicv3::G0S) {
               return;
           }
 
           if (distributor->DS == 0) {
-              if (highestActiveGroup() == Gicv3::G1S && !inSecureState()) {
+              if (active_group == Gicv3::G1S && !inSecureState()) {
                   return;
-              } else if (highestActiveGroup() == Gicv3::G1NS &&
+              } else if (active_group == Gicv3::G1NS &&
                          !(!inSecureState() or (currEL() == EL3))) {
                   return;
               }
           }
+
+          const Gicv3::GroupId group =
+              static_cast<Gicv3::GroupId>(active_group);
 
           dropPriority(group);
 
