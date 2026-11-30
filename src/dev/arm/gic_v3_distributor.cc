@@ -805,7 +805,7 @@ Gicv3Distributor::write(Addr addr, uint64_t data, size_t size,
 
         for (int i = 0, int_id = first_intid;
              i < 8 * size && int_id < itLines; i = i + 2, int_id++) {
-            irqNsacr[int_id] = (data >> (2 * int_id)) & 0x3;
+            irqNsacr[int_id] = (data >> i) & 0x3;
         }
 
         return;
