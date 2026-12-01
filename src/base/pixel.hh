@@ -115,7 +115,9 @@ class PixelConverter
          * format.
          */
         uint32_t fromPixel(uint8_t ch) const {
-            return (static_cast<uint8_t>(round(ch / factor)) & mask) << offset;
+            return mask ? (static_cast<uint8_t>(round(ch / factor)) & mask)
+                              << offset
+                        : 0;
         }
 
         /** Offset in bits */
