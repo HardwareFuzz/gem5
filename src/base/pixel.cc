@@ -62,13 +62,13 @@ PixelConverter::PixelConverter(unsigned _length,
       ch_g(go, gw),
       ch_b(bo, bw)
 {
-    assert(length > 1);
+    assert(length >= 1 && length <= 4);
 }
 
 PixelConverter::Channel::Channel(unsigned _offset, unsigned width)
     : offset(_offset),
       mask(gem5::mask(width)),
-      factor(255.0 / mask)
+      factor(mask ? 255.0 / mask : 0.0)
 {
 }
 
