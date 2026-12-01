@@ -555,9 +555,12 @@ BaseCache::recvTimingResp(PacketPtr pkt)
     DPRINTF(Cache, "%s: Handling response %s\n", __func__,
             pkt->print());
 
-    // if this is a write, we should be looking at an uncacheable
-    // write
-    if (pkt->isWrite() && pkt->cmd != MemCmd::LockedRMWWriteResp) {
+    // if this is a write (or an uncacheable write whose response became an
+    // error such as BadAddressError/InvalidDestError without IsWrite), it was
+    // issued via the write buffer without pushing an MSHR senderState.
+    if ((pkt->isWrite() && pkt->cmd != MemCmd::LockedRMWWriteResp) ||
+        (is_error && pkt->req->isUncacheable() &&
+         !dynamic_cast<MSHR*>(pkt->senderState))) {
         assert(pkt->req->isUncacheable());
         handleUncacheableWriteResp(pkt);
         return;
