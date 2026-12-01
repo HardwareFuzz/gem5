@@ -533,6 +533,7 @@ Gicv3Distributor::write(Addr addr, uint64_t data, size_t size,
                     int_id, irqGroup[int_id]);
         }
 
+        update();
         return;
     } else if (GICD_ISENABLER.contains(addr)) {
         // Interrupt Set-Enable Registers
@@ -562,6 +563,7 @@ Gicv3Distributor::write(Addr addr, uint64_t data, size_t size,
             }
         }
 
+        update();
         return;
     } else if (GICD_ICENABLER.contains(addr)) {
         // Interrupt Clear-Enable Registers
@@ -591,6 +593,7 @@ Gicv3Distributor::write(Addr addr, uint64_t data, size_t size,
             }
         }
 
+        update();
         return;
     } else if (GICD_ISPENDR.contains(addr)) {
         // Interrupt Set-Pending Registers
@@ -675,6 +678,7 @@ Gicv3Distributor::write(Addr addr, uint64_t data, size_t size,
             }
         }
 
+        update();
         return;
     } else if (GICD_ICACTIVER.contains(addr)) {
         // Interrupt Clear-Active Registers
@@ -704,6 +708,7 @@ Gicv3Distributor::write(Addr addr, uint64_t data, size_t size,
             }
         }
 
+        update();
         return;
     } else if (GICD_IPRIORITYR.contains(addr)) {
         // Interrupt Priority Registers
@@ -731,6 +736,7 @@ Gicv3Distributor::write(Addr addr, uint64_t data, size_t size,
                     int_id, irqPriority[int_id]);
         }
 
+        update();
         return;
     } else if (GICD_ITARGETSR.contains(addr)) {
         // Interrupt Processor Targets Registers
@@ -786,7 +792,8 @@ Gicv3Distributor::write(Addr addr, uint64_t data, size_t size,
                     irqGrpmod[int_id] = bits(data, i);
                 }
 
-                return ;
+                update();
+                return;
             }
         }
 
@@ -841,6 +848,7 @@ Gicv3Distributor::write(Addr addr, uint64_t data, size_t size,
         DPRINTF(GIC, "Gicv3Distributor::write(): "
                 "int_id %d GICD_IROUTER %#llx\n",
                 int_id, irqAffinityRouting[int_id]);
+        update();
         return;
     }
 
@@ -1077,9 +1085,9 @@ Gicv3Distributor::route(uint32_t int_id)
 void
 Gicv3Distributor::clearIrqCpuInterface(uint32_t int_id)
 {
-    auto cpu_interface = route(int_id);
-    if (cpu_interface)
-        cpu_interface->resetHppi(int_id);
+    for (int i = 0; i < gic->getSystem()->threads.size(); i++) {
+        gic->getRedistributor(i)->getCPUInterface()->resetHppi(int_id);
+    }
 }
 
 void
@@ -1087,6 +1095,17 @@ Gicv3Distributor::update()
 {
     if (gic->blockIntUpdate())
         return;
+
+    // Reset cached HPPI on all CPU interfaces before recomputing from
+    // current Distributor and Redistributor state so that rerouting,
+    // disabling, deactivating, reprioritizing, regrouping, or clearing
+    // pending state cannot leave a stale HPPI on any PE.
+    for (int i = 0; i < gic->getSystem()->threads.size(); i++) {
+        Gicv3CPUInterface *cpu_interface =
+            gic->getRedistributor(i)->getCPUInterface();
+        cpu_interface->hppi.intid = Gicv3::INTID_SPURIOUS;
+        cpu_interface->hppi.prio = 0xff;
+    }
 
     // Find the highest priority pending SPI
     for (int int_id = Gicv3::SGI_MAX + Gicv3::PPI_MAX; int_id < itLines;
