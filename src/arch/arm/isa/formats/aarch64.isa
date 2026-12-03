@@ -204,7 +204,7 @@ output decoder {{
 namespace Aarch64
 {
     StaticInstPtr
-    decodeSysWithResult(ExtMachInst machInst)
+    decodeSysWithResult(ExtMachInst machInst, bool tmeEnabled)
     {
         uint8_t op1 = bits(machInst, 18, 16);
         uint8_t crn = bits(machInst, 15, 12);
@@ -212,7 +212,7 @@ namespace Aarch64
         uint8_t op2 = bits(machInst, 7, 5);
         uint8_t rt = bits(machInst, 4, 0);
 
-        if (op1 == 0b011 && crn == 0b0011 && op2 == 0b011) {
+        if (tmeEnabled && op1 == 0b011 && crn == 0b0011 && op2 == 0b011) {
             switch (crm) {
               case 0x0:
                 return new Tstart64(machInst, rt);
@@ -227,7 +227,7 @@ namespace Aarch64
     }
 
     StaticInstPtr
-    decodeBarriers(ExtMachInst machInst, bool dvmEnabled)
+    decodeBarriers(ExtMachInst machInst, bool dvmEnabled, bool tmeEnabled)
     {
         uint8_t crm = bits(machInst, 11, 8);
         uint8_t op2 = bits(machInst, 7, 5);
@@ -252,7 +252,10 @@ namespace Aarch64
           case 0x2:
             return new Clrex64(machInst);
           case 0x3:
-            return new Tcommit64(machInst);
+            if (tmeEnabled)
+                return new Tcommit64(machInst);
+            else
+                return new Unknown64(machInst);
           case 0x4:
             switch (bits(crm, 3, 2)) {
               case 0x1: // Non-Shareable
@@ -683,7 +686,10 @@ namespace Aarch64
                   case 0x08:
                     return new Hlt64(machInst, imm16);
                   case 0x0c:
-                    return new Tcancel64(machInst, imm16);
+                    if (dec.tmeEnabled)
+                        return new Tcancel64(machInst, imm16);
+                    else
+                        return new Unknown64(machInst);
                   case 0x15:
                     return new FailUnimplemented("dcps1", machInst);
                   case 0x16:
@@ -701,7 +707,7 @@ namespace Aarch64
                   case 0x0:
                     // early out for TME
                     if (bits(machInst, 21) == 0b1) {
-                        return decodeSysWithResult(machInst);
+                        return decodeSysWithResult(machInst, dec.tmeEnabled);
                     } else {
                         switch (bits(machInst, 15, 12)) {
                           case 0b0001:
@@ -712,7 +718,8 @@ namespace Aarch64
                             else
                                 return new Unknown64(machInst);
                           case 0b0011:
-                            return decodeBarriers(machInst, dec.dvmEnabled);
+                            return decodeBarriers(
+                                machInst, dec.dvmEnabled, dec.tmeEnabled);
                           case 0b0100:
                             return decodePstate(machInst);
                           default:
