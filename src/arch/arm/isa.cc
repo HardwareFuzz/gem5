@@ -971,6 +971,7 @@ ISA::setMiscReg(RegIndex idx, RegVal val)
             {
                 const HDCR mdcr  = tc->readMiscRegNoEffect(MISCREG_MDCR_EL2);
                 selfDebug->setenableTDETGE((HCR)val, mdcr);
+                getMMUPtr(tc)->invalidateMiscReg();
             }
             break;
 
@@ -1244,6 +1245,13 @@ ISA::setMiscReg(RegIndex idx, RegVal val)
           case MISCREG_MAIR1:
           case MISCREG_DACR:
           case MISCREG_VTTBR:
+          case MISCREG_VTTBR_EL2:
+          case MISCREG_VSTTBR_EL2:
+          case MISCREG_VSTCR_EL2:
+          case MISCREG_VTCR:
+          case MISCREG_HCR2:
+          case MISCREG_HTTBR:
+          case MISCREG_HTCR:
           case MISCREG_SCR_EL3:
           case MISCREG_TCR_EL1:
           case MISCREG_TCR_EL2:

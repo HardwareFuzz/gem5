@@ -199,6 +199,7 @@ void
 MMU::invalidateMiscReg()
 {
     s1State.miscRegValid = false;
+    s2State.miscRegValid = false;
     s1State.computeAddrTop.flush();
     s2State.computeAddrTop.flush();
 }
