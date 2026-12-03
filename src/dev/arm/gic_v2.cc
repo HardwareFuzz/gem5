@@ -261,19 +261,25 @@ GicV2::readDistributor(ContextID ctx, Addr daddr, size_t resp_sz)
         return getPendingInt(ctx, ix);
     }
 
-    if (GICD_ISACTIVER.contains(daddr)) {
-        uint32_t ix = (daddr - GICD_ISACTIVER.start()) >> 2;
+    if (GICD_ISACTIVER.contains(daddr) || GICD_ICACTIVER.contains(daddr)) {
+        const bool is_set = GICD_ISACTIVER.contains(daddr);
+        uint32_t ix = (daddr - (is_set ? GICD_ISACTIVER.start() :
+                                GICD_ICACTIVER.start())) >> 2;
         assert(ix < 32);
-        DPRINTF(GIC, "gic distributor read GICD_ISACTIVER%d (%#x)\n",
-                ix, daddr);
-        return getActiveInt(ctx, ix);
-    }
-
-    if (GICD_ICACTIVER.contains(daddr)) {
-        uint32_t ix = (daddr - GICD_ICACTIVER.start()) >> 2;
-        assert(ix < 32);
-        DPRINTF(GIC, "gic distributor read GICD_ICACTIVER%d (%#x)\n",
-                ix, daddr);
+        DPRINTF(GIC, "gic distributor read GICD_I%cACTIVER%d (%#x)\n",
+                is_set ? 'S' : 'C', ix, daddr);
+        if (ix == 0) {
+            uint32_t active = 0;
+            for (int i = 0; i < SGI_MAX; i++) {
+                if (gem5ExtensionsEnabled
+                        ? (cpuSgiActiveExt[ctx] & (1U << i))
+                        : (cpuSgiActive[i] & genSwiMask(ctx))) {
+                    active |= (1U << i);
+                }
+            }
+            active |= (cpuPpiActive[ctx] << SGI_MAX);
+            return active;
+        }
         return getActiveInt(ctx, ix);
     }
 
@@ -560,19 +566,52 @@ GicV2::writeDistributor(ContextID ctx, Addr daddr, uint32_t data,
 
     if (GICD_ISACTIVER.contains(daddr)) {
         uint32_t ix = (daddr - GICD_ISACTIVER.start()) >> 2;
+        assert(ix < 32);
         DPRINTF(GIC, "gic distributor write GICD_ISACTIVER%d (%#x) "
                 "size %#x value %#x \n",
                 ix, daddr, data_sz, data);
-        getActiveInt(ctx, ix) |= data;
+        if (ix == 0) {
+            for (int i = 0; i < SGI_MAX; i++) {
+                if (data & (1U << i)) {
+                    if (gem5ExtensionsEnabled) {
+                        cpuSgiActiveExt[ctx] |= (1U << i);
+                    } else if (!(cpuSgiActive[i] & genSwiMask(ctx))) {
+                        cpuSgiActive[i] |= (1ULL << ctx);
+                    }
+                }
+            }
+            cpuPpiActive[ctx] |= (data >> SGI_MAX);
+        } else {
+            getActiveInt(ctx, ix) |= data;
+        }
+        updateIntState(ix);
+        updateRunPri();
         return;
     }
 
     if (GICD_ICACTIVER.contains(daddr)) {
         uint32_t ix = (daddr - GICD_ICACTIVER.start()) >> 2;
+        assert(ix < 32);
         DPRINTF(GIC, "gic distributor write GICD_ICACTIVER%d (%#x) "
                 "size %#x value %#x \n",
                 ix, daddr, data_sz, data);
-        getActiveInt(ctx, ix) &= ~data;
+        if (ix == 0) {
+            for (int i = 0; i < SGI_MAX; i++) {
+                if (data & (1U << i)) {
+                    if (gem5ExtensionsEnabled) {
+                        cpuSgiActiveExt[ctx] &= ~(1U << i);
+                    } else {
+                        cpuSgiActive[i] &= ~genSwiMask(ctx);
+                    }
+                }
+            }
+            cpuPpiActive[ctx] &= ~(data >> SGI_MAX);
+            getActiveInt(ctx, 0) &= ~data;
+        } else {
+            getActiveInt(ctx, ix) &= ~data;
+        }
+        updateIntState(ix);
+        updateRunPri();
         return;
     }
 
@@ -874,8 +913,9 @@ GicV2::updateIntState(int hint)
         for (int swi = 0; swi < SGI_MAX; swi++) {
             if (!cpuSgiPending[swi] && !cpuSgiPendingExt[cpu])
                 continue;
-            if ((cpuSgiPending[swi] & genSwiMask(cpu)) ||
-                (cpuSgiPendingExt[cpu] & (1 << swi)))
+            if (gem5ExtensionsEnabled
+                    ? (cpuSgiPendingExt[cpu] & (1U << swi))
+                    : (cpuSgiPending[swi] & genSwiMask(cpu)))
                 if (highest_pri > getIntPriority(cpu, swi)) {
                     highest_pri = getIntPriority(cpu, swi);
                     highest_int = swi;
@@ -939,10 +979,21 @@ GicV2::updateIntState(int hint)
 
         /* @todo make this work for more than one cpu, need to handle 1:N, N:N
          * models */
+        bool highest_active = false;
+        if (highest_int < SGI_MAX) {
+            highest_active = gem5ExtensionsEnabled
+                ? (cpuSgiActiveExt[cpu] & (1U << highest_int))
+                : (cpuSgiActive[highest_int] & genSwiMask(cpu));
+        } else if (highest_int < SGI_MAX + PPI_MAX) {
+            highest_active = cpuPpiActive[cpu] & (1U << (highest_int - SGI_MAX));
+        } else {
+            highest_active = getActiveInt(cpu, intNumToWord(highest_int))
+                & (1U << intNumToBit(highest_int));
+        }
+
         if (enabled && cpuEnabled(cpu) &&
             (highest_pri < getCpuPriority(cpu)) &&
-            !(getActiveInt(cpu, intNumToWord(highest_int))
-              & (1 << intNumToBit(highest_int)))) {
+            !highest_active) {
 
             DPRINTF(Interrupt, "Posting interrupt %d to cpu%d\n", highest_int,
                     cpu);
@@ -965,8 +1016,9 @@ GicV2::updateRunPri()
         uint8_t maxPriority = 0xff;
         for (int i = 0; i < itLines; i++) {
             if (i < SGI_MAX) {
-                if (((cpuSgiActive[i] & genSwiMask(cpu)) ||
-                     (cpuSgiActiveExt[cpu] & (1 << i))) &&
+                if ((gem5ExtensionsEnabled
+                        ? (cpuSgiActiveExt[cpu] & (1U << i))
+                        : (cpuSgiActive[i] & genSwiMask(cpu))) &&
                         (getIntPriority(cpu, i) < maxPriority))
                     maxPriority = getIntPriority(cpu, i);
             } else if (i < (SGI_MAX + PPI_MAX)) {
