@@ -603,10 +603,6 @@ PMU::CounterState::detach()
 void
 PMU::CounterState::attach(const std::shared_ptr<PMUEvent> &event)
 {
-    if (!resetValue) {
-      value = 0;
-      resetValue = true;
-    }
     sourceEvent = event;
     sourceEvent->attachEvent(this);
 }
@@ -627,7 +623,6 @@ void
 PMU::CounterState::setValue(uint64_t val)
 {
     value = val;
-    resetValue = true;
 
     if (sourceEvent) {
         sourceEvent->updateAttachedCounters();
@@ -855,12 +850,7 @@ PMU::CounterState::add(uint64_t delta)
     if (isFiltered())
         return value_until_overflow;
 
-    if (resetValue) {
-        delta = 0;
-        resetValue = false;
-    } else {
-        value += delta;
-    }
+    value += delta;
 
     if (delta > value_until_overflow) {
 

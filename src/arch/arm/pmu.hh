@@ -445,10 +445,15 @@ class PMU : public SimObject, public ArmISA::BaseISADevice
     {
         CounterState(PMU &pmuReference, uint64_t counter_id,
                      const bool is_64_bit)
-            : eventId(0), filter(0), enabled(false),
-              overflow64(is_64_bit), sourceEvent(nullptr),
-              counterId(counter_id), value(0), resetValue(false),
-              pmu(pmuReference) {}
+            : eventId(0),
+              filter(0),
+              enabled(false),
+              overflow64(is_64_bit),
+              sourceEvent(nullptr),
+              counterId(counter_id),
+              value(0),
+              pmu(pmuReference)
+        {}
 
         void serialize(CheckpointOut &cp) const override;
         void unserialize(CheckpointIn &cp)  override;
@@ -520,9 +525,6 @@ class PMU : public SimObject, public ArmISA::BaseISADevice
 
         /** Current value of the counter */
         uint64_t value;
-
-        /** Flag keeping track if the counter has been reset **/
-        bool resetValue;
 
         PMU &pmu;
 
