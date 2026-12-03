@@ -67,6 +67,8 @@ class Decoder : public InstDecoder
   public: // Public decoder parameters
     /** True if the decoder should emit DVM Ops (treated as Loads) */
     const bool dvmEnabled;
+    /** True if the decoder should decode TME instructions */
+    const bool tmeEnabled;
 
   protected:
     //The extended machine instruction being generated

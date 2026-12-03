@@ -352,29 +352,32 @@ LSQUnit::insertLoad(const DynInstPtr &load_inst)
     // transactional state and nesting depth must be tracked
     // in the in-order part of the core.
     if (load_inst->isHtmStart()) {
-        htmStarts++;
-        DPRINTF(HtmCpu, ">> htmStarts++ (%d) : htmStops (%d)\n",
-                htmStarts, htmStops);
-
-        const int htm_depth = htmStarts - htmStops;
         const auto& htm_cpt = cpu->tcBase(lsqID)->getHtmCheckpointPtr();
-        auto htm_uid = htm_cpt->getHtmUid();
+        if (htm_cpt) {
+            htmStarts++;
+            DPRINTF(HtmCpu, ">> htmStarts++ (%d) : htmStops (%d)\n",
+                    htmStarts, htmStops);
 
-        // for debugging purposes
-        if (!load_inst->inHtmTransactionalState()) {
-            htm_uid = htm_cpt->newHtmUid();
-            DPRINTF(HtmCpu, "generating new htmUid=%u\n", htm_uid);
-            if (htm_depth != 1) {
-                DPRINTF(HtmCpu,
-                    "unusual HTM transactional depth (%d)"
-                    " possibly caused by mispeculation - htmUid=%u\n",
-                    htm_depth, htm_uid);
+            const int htm_depth = htmStarts - htmStops;
+            auto htm_uid = htm_cpt->getHtmUid();
+
+            // for debugging purposes
+            if (!load_inst->inHtmTransactionalState()) {
+                htm_uid = htm_cpt->newHtmUid();
+                DPRINTF(HtmCpu, "generating new htmUid=%u\n", htm_uid);
+                if (htm_depth != 1) {
+                    DPRINTF(HtmCpu,
+                        "unusual HTM transactional depth (%d)"
+                        " possibly caused by mispeculation - htmUid=%u\n",
+                        htm_depth, htm_uid);
+                }
             }
+            load_inst->setHtmTransactionalState(htm_uid, htm_depth);
         }
-        load_inst->setHtmTransactionalState(htm_uid, htm_depth);
     }
 
-    if (load_inst->isHtmStop()) {
+    if (load_inst->isHtmStop() &&
+        cpu->tcBase(lsqID)->getHtmCheckpointPtr()) {
         htmStops++;
         DPRINTF(HtmCpu, ">> htmStarts (%d) : htmStops++ (%d)\n",
                 htmStarts, htmStops);
@@ -947,6 +950,8 @@ LSQUnit::squash(const InstSeqNum &squashed_num)
             "(Loads:%i Stores:%i)\n", squashed_num, loadQueue.size(),
             storeQueue.size());
 
+    const auto& htm_cpt = cpu->tcBase(lsqID)->getHtmCheckpointPtr();
+
     while (loadQueue.size() != 0 &&
             loadQueue.back().instruction()->seqNum > squashed_num) {
         DPRINTF(LSQUnit,"Load Instruction PC %s squashed, "
@@ -963,13 +968,13 @@ LSQUnit::squash(const InstSeqNum &squashed_num)
         // hardware transactional memory
         // Squashing instructions can alter the transaction nesting depth
         // and must be corrected before fetching resumes.
-        if (loadQueue.back().instruction()->isHtmStart())
+        if (htm_cpt && loadQueue.back().instruction()->isHtmStart())
         {
             htmStarts = (--htmStarts < 0) ? 0 : htmStarts;
             DPRINTF(HtmCpu, ">> htmStarts-- (%d) : htmStops (%d)\n",
               htmStarts, htmStops);
         }
-        if (loadQueue.back().instruction()->isHtmStop())
+        if (htm_cpt && loadQueue.back().instruction()->isHtmStop())
         {
             htmStops = (--htmStops < 0) ? 0 : htmStops;
             DPRINTF(HtmCpu, ">> htmStarts (%d) : htmStops-- (%d)\n",
@@ -987,21 +992,22 @@ LSQUnit::squash(const InstSeqNum &squashed_num)
 
     // hardware transactional memory
     // scan load queue (from oldest to youngest) for most recent valid htmUid
-    auto scan_it = loadQueue.begin();
-    uint64_t in_flight_uid = 0;
-    while (scan_it != loadQueue.end()) {
-        if (scan_it->instruction()->isHtmStart() &&
-            !scan_it->instruction()->isSquashed()) {
-            in_flight_uid = scan_it->instruction()->getHtmTransactionUid();
-            DPRINTF(HtmCpu, "loadQueue[%d]: found valid HtmStart htmUid=%u\n",
-                scan_it._idx, in_flight_uid);
-        }
-        scan_it++;
-    }
-    // If there's a HtmStart in the pipeline then use its htmUid,
-    // otherwise use the most recently committed uid
-    const auto& htm_cpt = cpu->tcBase(lsqID)->getHtmCheckpointPtr();
     if (htm_cpt) {
+        auto scan_it = loadQueue.begin();
+        uint64_t in_flight_uid = 0;
+        while (scan_it != loadQueue.end()) {
+            if (scan_it->instruction()->isHtmStart() &&
+                !scan_it->instruction()->isSquashed() &&
+                scan_it->instruction()->inHtmTransactionalState()) {
+                in_flight_uid = scan_it->instruction()->getHtmTransactionUid();
+                DPRINTF(HtmCpu,
+                    "loadQueue[%d]: found valid HtmStart htmUid=%u\n",
+                    scan_it._idx, in_flight_uid);
+            }
+            scan_it++;
+        }
+        // If there's a HtmStart in the pipeline then use its htmUid,
+        // otherwise use the most recently committed uid
         const uint64_t old_local_htm_uid = htm_cpt->getHtmUid();
         uint64_t new_local_htm_uid;
         if (in_flight_uid > 0)
@@ -1062,7 +1068,7 @@ uint64_t
 LSQUnit::getLatestHtmUid() const
 {
     const auto& htm_cpt = cpu->tcBase(lsqID)->getHtmCheckpointPtr();
-    return htm_cpt->getHtmUid();
+    return htm_cpt ? htm_cpt->getHtmUid() : 0;
 }
 
 void

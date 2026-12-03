@@ -57,6 +57,9 @@ namespace ArmISA
 Decoder::Decoder(const ArmDecoderParams &params)
     : InstDecoder(params, &data),
       dvmEnabled(params.dvm_enabled),
+      tmeEnabled(safe_cast<ISA *>(params.isa)->getRelease() &&
+                 safe_cast<ISA *>(params.isa)->getRelease()->has(
+                     ArmExtension::TME)),
       data(0), fpscrLen(0), fpscrStride(0),
       decoderFlavor(safe_cast<ISA *>(params.isa)->decoderFlavor())
 {
