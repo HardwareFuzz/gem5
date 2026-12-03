@@ -784,8 +784,10 @@ GicV2::softInt(ContextID ctx, SWI swi)
              }
           } break;
           case 1: {
-             // interrupt all
+             // interrupt all except requesting cpu
              for (int i = 0; i < sys->threads.size(); i++) {
+                 if (i == ctx)
+                     continue;
                  DPRINTF(IPI, "Processing CPU %d\n", i);
                  if (!cpuEnabled(i))
                      continue;
@@ -808,11 +810,14 @@ GicV2::softInt(ContextID ctx, SWI swi)
     } else {
         switch (swi.list_type) {
           case 1:
-            // interrupt all
+            // interrupt all except requesting cpu
             uint8_t cpu_list;
             cpu_list = 0;
-            for (int x = 0; x < sys->threads.size(); x++)
+            for (int x = 0; x < sys->threads.size(); x++) {
+                if (x == ctx)
+                    continue;
                 cpu_list |= cpuEnabled(x) ? 1 << x : 0;
+            }
             swi.cpu_list = cpu_list;
             break;
           case 2:
