@@ -1409,6 +1409,8 @@ namespace VegaISA
                     + (VecElemU64)src1[lane]
                         + (VecElemU64)bits(vcc.rawData(), lane, lane))
                             >= 0x100000000 ? 1 : 0);
+            } else {
+                vcc.setBit(lane, 0);
             }
         }
 
@@ -1457,6 +1459,8 @@ namespace VegaISA
                     = src0[lane] - src1[lane] - bits(vcc.rawData(), lane);
                 vcc.setBit(lane, (src1[lane] + bits(vcc.rawData(), lane))
                     > src0[lane] ? 1 : 0);
+            } else {
+                vcc.setBit(lane, 0);
             }
         }
 
@@ -1506,6 +1510,8 @@ namespace VegaISA
                     = src1[lane] - src0[lane] - bits(vcc.rawData(), lane);
                 vcc.setBit(lane, (src0[lane] + bits(vcc.rawData(), lane))
                     > src1[lane] ? 1 : 0);
+            } else {
+                vcc.setBit(lane, 0);
             }
         }
 
