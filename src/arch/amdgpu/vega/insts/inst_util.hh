@@ -246,7 +246,10 @@ namespace VegaISA
     inline T
     median(T val_0, T val_1, T val_2)
     {
-        if (std::is_floating_point_v<T>) {
+        if constexpr (std::is_floating_point_v<T>) {
+            if (std::isnan(val_0) || std::isnan(val_1) || std::isnan(val_2)) {
+                return std::fmin(std::fmin(val_0, val_1), val_2);
+            }
             return std::fmax(std::fmin(val_0, val_1),
                 std::fmin(std::fmax(val_0, val_1), val_2));
         } else {
