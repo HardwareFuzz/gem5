@@ -688,11 +688,7 @@ namespace VegaISA
         T retVal = 0, origBits_thisByte = 0, currBits_thisByte = 0,
           origBits_thisWord = 0, currBits_thisWord = 0, newBits = 0;
 
-        // if we're preserving all of the bits, then we can immediately return
-        if (unusedBits_format == SDWA_UNUSED_PRESERVE) {
-            assert(sel == SDWA_DWORD);
-            return currDstVal;
-        } else if (sel == SDWA_DWORD) {
+        if (sel == SDWA_DWORD) {
             // NOTE: users may set the unused bits variable to anything in this
             // scenario, because it will be ignored
             return currDstVal;
@@ -708,16 +704,14 @@ namespace VegaISA
                 high_bit = low_bit + VegaISA::MSB_PER_BYTE;
                 /*
                   Options:
-                    1.  byte == sel: we are keeping all bits in this byte
-                    2.  preserve is set: keep this byte as is because the
-                    output preserve flag is set
-                    3.  byte > sel && signExt: we're sign extending and
-                    this byte is one of the bytes we need to sign extend
+                    1.  byte == sel: insert low byte of computed result
+                    2.  preserve is set: keep this byte from original VDST
+                    3.  byte > sel && signExt: sign-extend upper bytes
                 */
-                origBits_thisByte = bits(origDstVal, VegaISA::MSB_PER_BYTE, 0);
-                currBits_thisByte = bits(currDstVal, high_bit, low_bit);
-                newBits = ((byte == sel) ? origBits_thisByte :
-                           ((preserve) ? currBits_thisByte :
+                currBits_thisByte = bits(currDstVal, VegaISA::MSB_PER_BYTE, 0);
+                origBits_thisByte = bits(origDstVal, high_bit, low_bit);
+                newBits = ((byte == sel) ? currBits_thisByte :
+                           ((preserve) ? origBits_thisByte :
                             (((byte > sel) && signExt) ? 0xff : 0)));
                 retVal = insertBits(retVal, high_bit, low_bit, newBits);
             }
@@ -733,16 +727,14 @@ namespace VegaISA
                 high_bit = low_bit + VegaISA::MSB_PER_WORD;
                 /*
                   Options:
-                    1.  word == sel & 1: we are keeping all bits in this word
-                    2.  preserve is set: keep this word as is because the
-                    output preserve flag is set
-                    3.  word > (sel & 1) && signExt: we're sign extending and
-                    this word is one of the words we need to sign extend
+                    1.  word == sel & 1: insert low word of computed result
+                    2.  preserve is set: keep this word from original VDST
+                    3.  word > (sel & 1) && signExt: sign-extend upper word
                 */
-                origBits_thisWord = bits(origDstVal, VegaISA::MSB_PER_WORD, 0);
-                currBits_thisWord = bits(currDstVal, high_bit, low_bit);
-                newBits = ((word == (sel & 0x1)) ? origBits_thisWord :
-                           ((preserve) ? currBits_thisWord :
+                currBits_thisWord = bits(currDstVal, VegaISA::MSB_PER_WORD, 0);
+                origBits_thisWord = bits(origDstVal, high_bit, low_bit);
+                newBits = ((word == (sel & 0x1)) ? currBits_thisWord :
+                           ((preserve) ? origBits_thisWord :
                             (((word > (sel & 0x1)) && signExt) ? 0xffff : 0)));
                 retVal = insertBits(retVal, high_bit, low_bit, newBits);
             }

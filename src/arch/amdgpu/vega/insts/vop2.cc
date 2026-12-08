@@ -826,10 +826,10 @@ namespace VegaISA
             processSDWA_src(extData.iFmt_VOP_SDWA, src0_sdwa, origSrc0_sdwa,
                             src1, origSrc1);
 
+            origVdst.read();
             for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
                 if (wf->execMask(lane)) {
                     vdst[lane] = src1[lane] << bits(src0_sdwa[lane], 4, 0);
-                    origVdst[lane] = vdst[lane]; // keep copy consistent
                 }
             }
 
@@ -932,10 +932,10 @@ namespace VegaISA
             processSDWA_src(extData.iFmt_VOP_SDWA, src0_sdwa, origSrc0_sdwa,
                             src1, origSrc1);
 
+            origVdst.read();
             for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
                 if (wf->execMask(lane)) {
                     vdst[lane] = src0_sdwa[lane] | src1[lane];
-                    origVdst[lane] = vdst[lane]; // keep copy consistent
                 }
             }
 
@@ -1256,10 +1256,10 @@ namespace VegaISA
             processSDWA_src(extData.iFmt_VOP_SDWA, src0_sdwa, origSrc0_sdwa,
                             src1, origSrc1);
 
+            origVdst.read();
             for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
                 if (wf->execMask(lane)) {
                     vdst[lane] = src0_sdwa[lane] + src1[lane];
-                    origVdst[lane] = vdst[lane]; // keep copy consistent
                     vcc.setBit(lane, ((VecElemU64)src0_sdwa[lane]
                         + (VecElemU64)src1[lane] >= 0x100000000ULL) ? 1 : 0);
                 }
@@ -2191,10 +2191,10 @@ namespace VegaISA
             processSDWA_src(extData.iFmt_VOP_SDWA, src0_sdwa, origSrc0_sdwa,
                             src1, origSrc1);
 
+            origVdst.read();
             for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
                 if (wf->execMask(lane)) {
                     vdst[lane] = src0_sdwa[lane] + src1[lane];
-                    origVdst[lane] = vdst[lane]; // keep copy consistent
                 }
             }
 

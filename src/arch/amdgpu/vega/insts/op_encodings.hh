@@ -309,13 +309,7 @@ namespace VegaISA
         void sdwaDstHelper(GPUDynInstPtr gpuDynInst, T & vdst)
         {
             T origVdst(gpuDynInst, instData.VDST);
-
-            Wavefront *wf = gpuDynInst->wavefront();
-            for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
-                if (wf->execMask(lane)) {
-                    origVdst[lane] = vdst[lane]; // keep copy consistent
-                }
-            }
+            origVdst.read();
 
             processSDWA_dst(extData.iFmt_VOP_SDWA, vdst, origVdst);
         }
