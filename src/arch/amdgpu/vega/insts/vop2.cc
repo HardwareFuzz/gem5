@@ -248,7 +248,11 @@ namespace VegaISA
 
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
-                vdst[lane] = src0[lane] * src1[lane];
+                if (src0[lane] == 0.0f || src1[lane] == 0.0f) {
+                    vdst[lane] = +0.0f;
+                } else {
+                    vdst[lane] = src0[lane] * src1[lane];
+                }
             }
         }
 

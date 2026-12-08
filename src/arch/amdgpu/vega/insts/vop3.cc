@@ -296,49 +296,8 @@ namespace VegaISA
 
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
-                if (std::isnan(src0[lane]) ||
-                    std::isnan(src1[lane])) {
-                    vdst[lane] = NAN;
-                } else if ((std::fpclassify(src0[lane]) == FP_SUBNORMAL ||
-                           std::fpclassify(src0[lane]) == FP_ZERO) &&
-                           !std::signbit(src0[lane])) {
-                    if (std::isinf(src1[lane])) {
-                        vdst[lane] = NAN;
-                    } else if (!std::signbit(src1[lane])) {
-                        vdst[lane] = +0.0;
-                    } else {
-                        vdst[lane] = -0.0;
-                    }
-                } else if ((std::fpclassify(src0[lane]) == FP_SUBNORMAL ||
-                           std::fpclassify(src0[lane]) == FP_ZERO) &&
-                           std::signbit(src0[lane])) {
-                    if (std::isinf(src1[lane])) {
-                        vdst[lane] = NAN;
-                    } else if (std::signbit(src1[lane])) {
-                        vdst[lane] = +0.0;
-                    } else {
-                        vdst[lane] = -0.0;
-                    }
-                } else if (std::isinf(src0[lane]) &&
-                           !std::signbit(src0[lane])) {
-                    if (std::fpclassify(src1[lane]) == FP_SUBNORMAL ||
-                        std::fpclassify(src1[lane]) == FP_ZERO) {
-                        vdst[lane] = NAN;
-                    } else if (!std::signbit(src1[lane])) {
-                        vdst[lane] = +INFINITY;
-                    } else {
-                        vdst[lane] = -INFINITY;
-                    }
-                } else if (std::isinf(src0[lane]) &&
-                           std::signbit(src0[lane])) {
-                    if (std::fpclassify(src1[lane]) == FP_SUBNORMAL ||
-                        std::fpclassify(src1[lane]) == FP_ZERO) {
-                        vdst[lane] = NAN;
-                    } else if (std::signbit(src1[lane])) {
-                        vdst[lane] = +INFINITY;
-                    } else {
-                        vdst[lane] = -INFINITY;
-                    }
+                if (src0[lane] == 0.0f || src1[lane] == 0.0f) {
+                    vdst[lane] = +0.0f;
                 } else {
                     vdst[lane] = src0[lane] * src1[lane];
                 }
