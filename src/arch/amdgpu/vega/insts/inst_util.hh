@@ -368,8 +368,7 @@ namespace VegaISA
                 outOfBounds = true;
             }
         } else if (dppCtrl == SQ_DPP_WF_RL1) { // DPP_WF_RL1
-            newLane = (currLane - 1 + NumVecElemPerVecReg) %
-                      NumVecElemPerVecReg;
+            newLane = (currLane + 1) % NumVecElemPerVecReg;
         } else if (dppCtrl == SQ_DPP_WF_SR1) { // DPP_WF_SR1
             int currVal = (currLane - 1);
             if ((currVal >= 0) && (currVal < NumVecElemPerVecReg)) {
@@ -382,11 +381,11 @@ namespace VegaISA
                       NumVecElemPerVecReg;
         } else if (dppCtrl == SQ_DPP_ROW_MIRROR) { // DPP_ROW_MIRROR
             localRowOffset = (15 - localRowOffset);
-            newLane = (rowNum | localRowOffset);
+            newLane = ((rowNum * ROW_SIZE) | localRowOffset);
         } else if (dppCtrl == SQ_DPP_ROW_HALF_MIRROR) { // DPP_ROW_HALF_MIRROR
-            localRowNum = (currLane & -0x7);
+            localRowNum = (currLane & ~0x7);
             localRowOffset = (currLane & 0x7);
-            localRowOffset = (7 - localRowNum);
+            localRowOffset = (7 - localRowOffset);
             newLane = (localRowNum | localRowOffset);
         } else if (dppCtrl == SQ_DPP_ROW_BCAST15) { // DPP_ROW_BCAST15
             count = 15;
