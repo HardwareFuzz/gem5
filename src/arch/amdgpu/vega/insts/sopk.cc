@@ -546,7 +546,8 @@ namespace VegaISA
         sdst.read();
 
         // Store value from hardware to part of the SDST.
-        ScalarRegU32 mask = (((1U << size) - 1U) << offset);
+        ScalarRegU32 mask =
+            static_cast<ScalarRegU32>(((1ULL << size) - 1ULL) << offset);
         sdst = (hwreg & mask) >> offset;
         sdst.write();
     } // execute
