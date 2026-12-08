@@ -29,6 +29,8 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
+#include <cstring>
+
 #include "arch/amdgpu/vega/insts/instructions.hh"
 
 namespace gem5
@@ -80,10 +82,17 @@ namespace VegaISA
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
                 if (bits(src1[lane], 0) || bits(src1[lane], 1)) {
-                    // is NaN
+                    // is SNaN (bit 0) or QNaN (bit 1)
                     if (std::isnan(src0[lane])) {
-                        vcc.setBit(lane, 1);
-                        continue;
+                        uint32_t raw_bits = 0;
+                        VecElemF32 val = src0[lane];
+                        std::memcpy(&raw_bits, &val, sizeof(raw_bits));
+                        bool is_qnan = bits(raw_bits, 22);
+                        if ((bits(src1[lane], 0) && !is_qnan) ||
+                            (bits(src1[lane], 1) && is_qnan)) {
+                            vcc.setBit(lane, 1);
+                            continue;
+                        }
                     }
                 }
                 if (bits(src1[lane], 2)) {
@@ -198,10 +207,17 @@ namespace VegaISA
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
                 if (bits(src1[lane], 0) || bits(src1[lane], 1)) {
-                    // is NaN
+                    // is SNaN (bit 0) or QNaN (bit 1)
                     if (std::isnan(src0[lane])) {
-                        vcc.setBit(lane, 1);
-                        continue;
+                        uint32_t raw_bits = 0;
+                        VecElemF32 val = src0[lane];
+                        std::memcpy(&raw_bits, &val, sizeof(raw_bits));
+                        bool is_qnan = bits(raw_bits, 22);
+                        if ((bits(src1[lane], 0) && !is_qnan) ||
+                            (bits(src1[lane], 1) && is_qnan)) {
+                            vcc.setBit(lane, 1);
+                            continue;
+                        }
                     }
                 }
                 if (bits(src1[lane], 2)) {
@@ -316,10 +332,17 @@ namespace VegaISA
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
                 if (bits(src1[lane], 0) || bits(src1[lane], 1)) {
-                    // is NaN
+                    // is SNaN (bit 0) or QNaN (bit 1)
                     if (std::isnan(src0[lane])) {
-                        vcc.setBit(lane, 1);
-                        continue;
+                        uint64_t raw_bits = 0;
+                        VecElemF64 val = src0[lane];
+                        std::memcpy(&raw_bits, &val, sizeof(raw_bits));
+                        bool is_qnan = bits(raw_bits, 51);
+                        if ((bits(src1[lane], 0) && !is_qnan) ||
+                            (bits(src1[lane], 1) && is_qnan)) {
+                            vcc.setBit(lane, 1);
+                            continue;
+                        }
                     }
                 }
                 if (bits(src1[lane], 2)) {
@@ -435,10 +458,17 @@ namespace VegaISA
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
                 if (bits(src1[lane], 0) || bits(src1[lane], 1)) {
-                    // is NaN
+                    // is SNaN (bit 0) or QNaN (bit 1)
                     if (std::isnan(src0[lane])) {
-                        vcc.setBit(lane, 1);
-                        continue;
+                        uint64_t raw_bits = 0;
+                        VecElemF64 val = src0[lane];
+                        std::memcpy(&raw_bits, &val, sizeof(raw_bits));
+                        bool is_qnan = bits(raw_bits, 51);
+                        if ((bits(src1[lane], 0) && !is_qnan) ||
+                            (bits(src1[lane], 1) && is_qnan)) {
+                            vcc.setBit(lane, 1);
+                            continue;
+                        }
                     }
                 }
                 if (bits(src1[lane], 2)) {
