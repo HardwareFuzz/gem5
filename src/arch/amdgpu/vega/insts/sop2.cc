@@ -241,7 +241,8 @@ namespace VegaISA
         scc.read();
 
         sdst = src0.rawData() - src1.rawData() - scc.rawData();
-        scc = (src1.rawData() + scc.rawData()) > src0.rawData() ? 1 : 0;
+        scc = ((ScalarRegU64)src1.rawData() + (ScalarRegU64)scc.rawData())
+            > (ScalarRegU64)src0.rawData() ? 1 : 0;
 
         sdst.write();
         scc.write();
