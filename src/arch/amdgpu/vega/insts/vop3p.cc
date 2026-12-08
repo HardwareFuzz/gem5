@@ -260,7 +260,11 @@ void Inst_VOP3P__V_PK_SUB_U16::execute(GPUDynInstPtr gpuDynInst)
 {
     auto opImpl = [](uint16_t S0, uint16_t S1, bool clamp) -> uint16_t
     {
-        return clampU16(S0 - S1, clamp);
+        if (clamp && S0 < S1) {
+            return 0;
+        }
+        return clampU16(static_cast<uint32_t>(S0) - static_cast<uint32_t>(S1),
+                        clamp);
     };
 
     vop3pHelper<uint16_t>(gpuDynInst, opImpl);
