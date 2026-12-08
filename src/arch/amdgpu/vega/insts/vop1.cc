@@ -1073,8 +1073,7 @@ namespace VegaISA
 
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
-                VecElemF32 int_part(0.0);
-                vdst[lane] = std::modf(src[lane], &int_part);
+                vdst[lane] = src[lane] - std::floor(src[lane]);
             }
         }
 
@@ -1934,8 +1933,7 @@ namespace VegaISA
 
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
-                VecElemF64 int_part(0.0);
-                vdst[lane] = std::modf(src[lane], &int_part);
+                vdst[lane] = src[lane] - std::floor(src[lane]);
             }
         }
 
