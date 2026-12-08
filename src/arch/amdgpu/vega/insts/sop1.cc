@@ -749,6 +749,7 @@ namespace VegaISA
         ScalarOperandU32 sdst(gpuDynInst, instData.SDST);
 
         src.read();
+        sdst.read();
 
         sdst.setBit(bits(src.rawData(), 4, 0), 0);
 
@@ -775,6 +776,7 @@ namespace VegaISA
         ScalarOperandU64 sdst(gpuDynInst, instData.SDST);
 
         src.read();
+        sdst.read();
 
         sdst.setBit(bits(src.rawData(), 5, 0), 0);
 
@@ -801,6 +803,7 @@ namespace VegaISA
         ScalarOperandU32 sdst(gpuDynInst, instData.SDST);
 
         src.read();
+        sdst.read();
 
         sdst.setBit(bits(src.rawData(), 4, 0), 1);
 
@@ -827,6 +830,7 @@ namespace VegaISA
         ScalarOperandU64 sdst(gpuDynInst, instData.SDST);
 
         src.read();
+        sdst.read();
 
         sdst.setBit(bits(src.rawData(), 5, 0), 1);
 
