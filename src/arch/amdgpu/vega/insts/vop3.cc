@@ -471,7 +471,7 @@ namespace VegaISA
         VecOperandI32 vdst(gpuDynInst, instData.VDST);
 
         src0.readSrc();
-        src1.read();
+        src1.readSrc();
 
         /**
          * input modifiers are supported by FP operations only
