@@ -192,18 +192,15 @@ namespace VegaISA
 
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
-                int exp;
-                std::frexp(src[lane],&exp);
-                if (std::isnan(src[lane])) {
+                double val = static_cast<double>(src[lane]);
+                if (std::isnan(val)) {
                     vdst[lane] = 0;
-                } else if (std::isinf(src[lane]) || exp > 30) {
-                    if (std::signbit(src[lane])) {
-                        vdst[lane] = INT_MIN;
-                    } else {
-                        vdst[lane] = INT_MAX;
-                    }
+                } else if (val >= 2147483648.0) {
+                    vdst[lane] = INT_MAX;
+                } else if (val <= -2147483648.0) {
+                    vdst[lane] = INT_MIN;
                 } else {
-                    vdst[lane] = (VecElemI32)src[lane];
+                    vdst[lane] = (VecElemI32)val;
                 }
             }
         }
@@ -397,18 +394,15 @@ namespace VegaISA
 
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
-                int exp;
-                std::frexp(src[lane],&exp);
-                if (std::isnan(src[lane])) {
+                double val = static_cast<double>(src[lane]);
+                if (std::isnan(val)) {
                     vdst[lane] = 0;
-                } else if (std::isinf(src[lane]) || exp > 30) {
-                    if (std::signbit(src[lane])) {
-                        vdst[lane] = INT_MIN;
-                    } else {
-                        vdst[lane] = INT_MAX;
-                    }
+                } else if (val >= 2147483648.0) {
+                    vdst[lane] = INT_MAX;
+                } else if (val <= -2147483648.0) {
+                    vdst[lane] = INT_MIN;
                 } else {
-                    vdst[lane] = (VecElemI32)src[lane];
+                    vdst[lane] = (VecElemI32)val;
                 }
             }
         }
