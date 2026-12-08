@@ -696,7 +696,7 @@ namespace VegaISA
 
         src.read();
 
-        sdst = sext<std::numeric_limits<ScalarRegI8>::digits>(
+        sdst = sext<std::numeric_limits<ScalarRegU8>::digits>(
             bits(src.rawData(), 7, 0));
 
         sdst.write();
@@ -723,7 +723,7 @@ namespace VegaISA
 
         src.read();
 
-        sdst = sext<std::numeric_limits<ScalarRegI16>::digits>(
+        sdst = sext<std::numeric_limits<ScalarRegU16>::digits>(
             bits(src.rawData(), 15, 0));
 
         sdst.write();
