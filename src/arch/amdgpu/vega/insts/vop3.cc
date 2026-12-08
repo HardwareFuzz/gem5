@@ -6667,8 +6667,8 @@ namespace VegaISA
     Inst_VOP3__V_SAD_U32::execute(GPUDynInstPtr gpuDynInst)
     {
         Wavefront *wf = gpuDynInst->wavefront();
-        ConstVecOperandI32 src0(gpuDynInst, extData.SRC0);
-        ConstVecOperandI32 src1(gpuDynInst, extData.SRC1);
+        ConstVecOperandU32 src0(gpuDynInst, extData.SRC0);
+        ConstVecOperandU32 src1(gpuDynInst, extData.SRC1);
         ConstVecOperandU32 src2(gpuDynInst, extData.SRC2);
         VecOperandU32 vdst(gpuDynInst, instData.VDST);
 
@@ -6688,7 +6688,10 @@ namespace VegaISA
 
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
-                vdst[lane] = std::abs(src0[lane] - src1[lane]) + src2[lane];
+                VecElemU32 diff = src0[lane] > src1[lane]
+                    ? src0[lane] - src1[lane]
+                    : src1[lane] - src0[lane];
+                vdst[lane] = diff + src2[lane];
             } // if
         } // for
 
