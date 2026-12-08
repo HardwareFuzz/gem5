@@ -258,14 +258,22 @@ namespace VegaISA
     template <typename T>
     inline T roundNearestEven(T val)
     {
-        T int_part = 0;
-        T nearest_round = std::floor(val + 0.5);
-        if ((int)std::floor(val) % 2 == 0
-            && std::modf(std::abs(val), &int_part) == 0.5) {
-          nearest_round = nearest_round - 1;
+        if (!std::isfinite(val) || val == T(0)) {
+            return val;
         }
-
-        return nearest_round;
+        T abs_val = std::fabs(val);
+        T floor_val = std::floor(abs_val);
+        T frac = abs_val - floor_val;
+        T res;
+        if (frac > T(0.5)) {
+            res = floor_val + T(1);
+        } else if (frac < T(0.5)) {
+            res = floor_val;
+        } else {
+            res = (std::fmod(floor_val, T(2)) == T(0)) ? floor_val
+                                                       : floor_val + T(1);
+        }
+        return std::copysign(res, val);
     }
 
     inline VecElemU32
