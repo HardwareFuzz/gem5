@@ -8844,8 +8844,7 @@ namespace VegaISA
             if (wf->execMask(lane)) {
                 if (std::isnan(src0[lane]) || std::isinf(src0[lane])) {
                     vdst[lane] = src0[lane];
-                } else if (std::fpclassify(src0[lane]) == FP_SUBNORMAL
-                           || std::fpclassify(src0[lane]) == FP_ZERO) {
+                } else if (std::fpclassify(src0[lane]) == FP_ZERO) {
                     if (std::signbit(src0[lane])) {
                         vdst[lane] = -0.0;
                     } else {
