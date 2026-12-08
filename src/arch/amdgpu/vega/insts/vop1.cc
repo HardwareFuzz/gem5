@@ -1429,7 +1429,7 @@ namespace VegaISA
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
                 if (std::fpclassify(src[lane]) == FP_ZERO) {
-                    vdst[lane] = +INFINITY;
+                    vdst[lane] = std::signbit(src[lane]) ? -INFINITY : +INFINITY;
                 } else if (std::isnan(src[lane])) {
                     vdst[lane] = NAN;
                 } else if (std::isinf(src[lane])) {
@@ -1476,7 +1476,7 @@ namespace VegaISA
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
                 if (std::fpclassify(src[lane]) == FP_ZERO) {
-                    vdst[lane] = +INFINITY;
+                    vdst[lane] = std::signbit(src[lane]) ? -INFINITY : +INFINITY;
                 } else if (std::isnan(src[lane])) {
                     vdst[lane] = NAN;
                 } else if (std::isinf(src[lane])
