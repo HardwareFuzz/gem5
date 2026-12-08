@@ -600,7 +600,7 @@ namespace VegaISA
             // process all other bytes -- if sign extending, make them 1, else
             // all 0's so leave as is
             if (signExt_local) {
-                retVal = (uint32_t)sext<VegaISA::MSB_PER_BYTE>(retVal);
+                retVal = (uint32_t)sext<VegaISA::BITS_PER_BYTE>(retVal);
             }
         } else if (sel < SDWA_DWORD) { // we are selecting 1 word
             /*
@@ -627,7 +627,7 @@ namespace VegaISA
             // process other word -- if sign extending, make them 1, else all
             // 0's so leave as is
             if (signExt_local) {
-                retVal = (uint32_t)sext<VegaISA::MSB_PER_WORD>(retVal);
+                retVal = (uint32_t)sext<VegaISA::BITS_PER_WORD>(retVal);
             }
         } else {
             assert(sel != SDWA_DWORD); // should have returned earlier
