@@ -6588,11 +6588,15 @@ namespace VegaISA
 
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
-                vdst[lane] = (((bits(src0[lane], 31, 24)
-                    - bits(src1[lane], 31, 24)) + (bits(src0[lane], 23, 16)
-                    - bits(src1[lane], 23, 16)) + (bits(src0[lane], 15, 8)
-                    - bits(src1[lane], 15, 8)) + (bits(src0[lane], 7, 0)
-                    - bits(src1[lane], 7, 0))) << 16) + src2[lane];
+                uint32_t sad = std::abs(static_cast<int>(bits(src0[lane], 31, 24))
+                    - static_cast<int>(bits(src1[lane], 31, 24)))
+                    + std::abs(static_cast<int>(bits(src0[lane], 23, 16))
+                    - static_cast<int>(bits(src1[lane], 23, 16)))
+                    + std::abs(static_cast<int>(bits(src0[lane], 15, 8))
+                    - static_cast<int>(bits(src1[lane], 15, 8)))
+                    + std::abs(static_cast<int>(bits(src0[lane], 7, 0))
+                    - static_cast<int>(bits(src1[lane], 7, 0)));
+                vdst[lane] = (sad << 16) + src2[lane];
             }
         }
 
