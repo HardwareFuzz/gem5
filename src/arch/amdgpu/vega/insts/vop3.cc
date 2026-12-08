@@ -9022,6 +9022,14 @@ namespace VegaISA
         src0.readSrc();
         src1.readSrc();
 
+        if (instData.ABS & 0x1) {
+            src0.absModifier();
+        }
+
+        if (extData.NEG & 0x1) {
+            src0.negModifier();
+        }
+
         /**
          * input modifiers are supported by FP operations only
          */
