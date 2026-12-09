@@ -1343,8 +1343,15 @@ namespace VegaISA
         src0.read();
         src1.read();
 
-        sdst = (src0.rawData() >> bits(src1.rawData(), 5, 0))
-            & ((1 << bits(src1.rawData(), 22, 16)) - 1);
+        unsigned offset = bits(src1.rawData(), 5, 0);
+        unsigned width = bits(src1.rawData(), 22, 16);
+        if (width == 0) {
+            sdst = 0;
+        } else if (offset + width >= 64) {
+            sdst = src0.rawData() >> offset;
+        } else {
+            sdst = (src0.rawData() >> offset) & ((1ULL << width) - 1ULL);
+        }
         scc = sdst.rawData() ? 1 : 0;
 
         sdst.write();
@@ -1379,15 +1386,20 @@ namespace VegaISA
         src0.read();
         src1.read();
 
-        sdst = (src0.rawData() >> bits(src1.rawData(), 5, 0))
-            & ((1 << bits(src1.rawData(), 22, 16)) - 1);
-
-        // Above extracted a signed int of size src1[22:16] bits which needs
-        // to be signed-extended. Check if the MSB of our src1[22:16]-bit
-        // integer is 1, and sign extend it is.
-        if (sdst.rawData() >> (bits(src1.rawData(), 22, 16) - 1)) {
-            sdst = sdst.rawData()
-                 | 0xffffffffffffffff << bits(src1.rawData(), 22, 16);
+        unsigned offset = bits(src1.rawData(), 5, 0);
+        unsigned width = bits(src1.rawData(), 22, 16);
+        ScalarRegU64 raw = static_cast<ScalarRegU64>(src0.rawData());
+        if (width == 0) {
+            sdst = 0;
+        } else if (offset + width >= 64) {
+            sdst = static_cast<ScalarRegI64>(raw) >> offset;
+        } else {
+            ScalarRegU64 extracted = (raw >> offset)
+                & ((1ULL << width) - 1ULL);
+            if (extracted & (1ULL << (width - 1))) {
+                extracted |= (~0ULL << width);
+            }
+            sdst = static_cast<ScalarRegI64>(extracted);
         }
         scc = sdst.rawData() ? 1 : 0;
 
