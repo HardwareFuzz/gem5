@@ -6031,7 +6031,7 @@ namespace VegaISA
                 VecElemU64 src_0_1 = (((VecElemU64)src0[lane] << 32)
                     | (VecElemU64)src1[lane]);
                 vdst[lane] = (VecElemU32)((src_0_1
-                    >> (8ULL * (VecElemU64)bits(src2[lane], 4, 0)))
+                    >> (8ULL * (VecElemU64)bits(src2[lane], 1, 0)))
                         & 0xffffffff);
             }
         }
