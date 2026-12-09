@@ -1595,7 +1595,9 @@ namespace VegaISA
 
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
-                if (src[lane] < -256.0 || src[lane] > 256.0) {
+                if (std::isinf(src[lane]) || std::isnan(src[lane])) {
+                    vdst[lane] = -std::numeric_limits<VecElemF32>::quiet_NaN();
+                } else if (src[lane] < -256.0 || src[lane] > 256.0) {
                     vdst[lane] = 0.0;
                 } else {
                     vdst[lane] = std::sin(src[lane] * 2.0 * pi.rawData());
@@ -1638,7 +1640,9 @@ namespace VegaISA
 
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
-                if (src[lane] < -256.0 || src[lane] > 256.0) {
+                if (std::isinf(src[lane]) || std::isnan(src[lane])) {
+                    vdst[lane] = -std::numeric_limits<VecElemF32>::quiet_NaN();
+                } else if (src[lane] < -256.0 || src[lane] > 256.0) {
                     vdst[lane] = 0.0;
                 } else {
                     vdst[lane] = std::cos(src[lane] * 2.0 * pi.rawData());
