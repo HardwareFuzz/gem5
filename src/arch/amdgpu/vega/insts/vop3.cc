@@ -1626,8 +1626,9 @@ namespace VegaISA
             if (wf->execMask(lane)) {
                 vdst[lane] = src1[lane] - src0[lane]
                     - bits(vcc.rawData(), lane);
-                sdst.setBit(lane, (src1[lane] + bits(vcc.rawData(), lane))
-                    > src0[lane] ? 1 : 0);
+                sdst.setBit(lane,
+                    ((VecElemU64)src0[lane] + bits(vcc.rawData(), lane))
+                    > (VecElemU64)src1[lane] ? 1 : 0);
             }
         }
 
