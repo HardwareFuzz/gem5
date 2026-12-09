@@ -321,7 +321,7 @@ namespace VegaISA
         }
 
         template<typename T>
-        T dppHelper(GPUDynInstPtr gpuDynInst, T & src1)
+        T dppHelper(GPUDynInstPtr gpuDynInst, T & src1, uint64_t & dppValid)
         {
             T src0_dpp(gpuDynInst, extData.iFmt_VOP_DPP.SRC0);
             src0_dpp.read();
@@ -335,7 +335,8 @@ namespace VegaISA
                 extData.iFmt_VOP_DPP.SRC1_NEG, extData.iFmt_VOP_DPP.BC,
                 extData.iFmt_VOP_DPP.BANK_MASK, extData.iFmt_VOP_DPP.ROW_MASK);
 
-            processDPP(gpuDynInst, extData.iFmt_VOP_DPP, src0_dpp, src1);
+            dppValid = processDPP(gpuDynInst, extData.iFmt_VOP_DPP,
+                                  src0_dpp, src1);
 
             return src0_dpp;
         }
@@ -357,8 +358,16 @@ namespace VegaISA
                 fOpImpl(src0_sdwa, src1, vdst, wf);
                 sdwaDstHelper(gpuDynInst, vdst);
             } else if (isDPPInst()) {
-                T src0_dpp = dppHelper(gpuDynInst, src1);
+                uint64_t dppValid = 0;
+                T src0_dpp = dppHelper(gpuDynInst, src1, dppValid);
+                T orig_vdst(gpuDynInst, instData.VDST);
+                orig_vdst.read();
                 fOpImpl(src0_dpp, src1, vdst, wf);
+                for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
+                    if (wf->execMask(lane) && !bits(dppValid, lane)) {
+                        vdst[lane] = orig_vdst[lane];
+                    }
+                }
             } else {
                 // src0 is unmodified. We need to use the const container
                 // type to allow reading scalar operands from src0. Only

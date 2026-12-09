@@ -103,10 +103,12 @@ namespace VegaISA
             // to negate it or take the absolute value of it
             assert(!extData.iFmt_VOP_DPP.SRC1_ABS);
             assert(!extData.iFmt_VOP_DPP.SRC1_NEG);
-            processDPP(gpuDynInst, extData.iFmt_VOP_DPP, src_dpp);
+            vdst.read();
+            uint64_t dppValid = processDPP(gpuDynInst, extData.iFmt_VOP_DPP,
+                                           src_dpp);
 
             for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
-                if (wf->execMask(lane)) {
+                if (wf->execMask(lane) && bits(dppValid, lane)) {
                     vdst[lane] = src_dpp[lane];
                 }
             }
