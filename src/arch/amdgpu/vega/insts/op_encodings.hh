@@ -1641,9 +1641,9 @@ namespace VegaISA
             for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
                 if (gpuDynInst->exec_mask[lane]) {
                     if constexpr (CmpRegOffset) {
-                        (reinterpret_cast<VecElemU32*>(
+                        (reinterpret_cast<LaneT*>(
                             gpuDynInst->x_data))[lane] = data[lane];
-                        (reinterpret_cast<VecElemU32*>(
+                        (reinterpret_cast<LaneT*>(
                             gpuDynInst->a_data))[lane] = cmp[lane];
                     } else {
                         (reinterpret_cast<LaneT*>(gpuDynInst->a_data))[lane]
