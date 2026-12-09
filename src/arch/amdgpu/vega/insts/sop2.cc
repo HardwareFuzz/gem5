@@ -1257,8 +1257,16 @@ namespace VegaISA
         src0.read();
         src1.read();
 
-        sdst = (src0.rawData() >> bits(src1.rawData(), 4, 0))
-            & ((1 << bits(src1.rawData(), 22, 16)) - 1);
+        ScalarRegU32 offset = bits(src1.rawData(), 4, 0);
+        ScalarRegU32 width = bits(src1.rawData(), 22, 16);
+        if (width == 0) {
+            sdst = 0;
+        } else if (width >= 32) {
+            sdst = src0.rawData() >> offset;
+        } else {
+            sdst = (src0.rawData() >> offset)
+                & static_cast<ScalarRegU32>((1ULL << width) - 1ULL);
+        }
         scc = sdst.rawData() ? 1 : 0;
 
         sdst.write();
@@ -1293,21 +1301,24 @@ namespace VegaISA
         src0.read();
         src1.read();
 
-        sdst = (src0.rawData() >> bits(src1.rawData(), 4, 0))
-            & ((1 << bits(src1.rawData(), 22, 16)) - 1);
+        ScalarRegU32 offset = bits(src1.rawData(), 4, 0);
+        ScalarRegU32 width = bits(src1.rawData(), 22, 16);
 
-        // Above extracted a signed int of size src1[22:16] bits which needs
-        // to be signed-extended. Check if the MSB of our src1[22:16]-bit
-        // integer is 1, and sign extend it is.
-        //
-        // Note: The description in the Vega ISA manual does not mention to
-        // sign-extend the result. An update description can be found in the
-        // more recent RDNA3 manual here:
-        // https://developer.amd.com/wp-content/resources/
-        //      RDNA3_Shader_ISA_December2022.pdf
-        if (sdst.rawData() >> (bits(src1.rawData(), 22, 16) - 1)) {
-            sdst = sdst.rawData()
-                 | (0xffffffff << bits(src1.rawData(), 22, 16));
+        if (width == 0) {
+            sdst = 0;
+        } else if (width >= 32) {
+            sdst = src0.rawData() >> offset;
+        } else {
+            ScalarRegU32 val =
+                static_cast<ScalarRegU32>(src0.rawData() >> offset)
+                & static_cast<ScalarRegU32>((1ULL << width) - 1ULL);
+            // Above extracted a signed int of size width bits which needs
+            // to be sign-extended. Check if the MSB of our width-bit
+            // integer is 1, and sign-extend if it is.
+            if (bits(val, width - 1)) {
+                val |= (0xffffffffU << width);
+            }
+            sdst = static_cast<ScalarRegI32>(val);
         }
 
         scc = sdst.rawData() ? 1 : 0;
