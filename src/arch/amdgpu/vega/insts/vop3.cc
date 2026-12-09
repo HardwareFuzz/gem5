@@ -7027,10 +7027,9 @@ namespace VegaISA
 
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
-                int exp1(0);
-                int exp2(0);
-                std::frexp(src1[lane], &exp1);
-                std::frexp(src2[lane], &exp2);
+                int exp1 = bits(floatToBits64(src1[lane]), 62, 52);
+                int exp2 = bits(floatToBits64(src2[lane]), 62, 52);
+                vdst[lane] = src0[lane];
                 vcc.setBit(lane, 0);
 
                 if (std::fpclassify(src1[lane]) == FP_ZERO
