@@ -1458,7 +1458,16 @@ namespace VegaISA
         ScalarOperandI32 sdst(gpuDynInst, instData.SDST);
         ScalarOperandU32 scc(gpuDynInst, REG_SCC);
 
-        sdst = std::abs(src0.rawData() - src1.rawData());
+        src0.read();
+        src1.read();
+
+        uint32_t udiff = static_cast<uint32_t>(src0.rawData())
+            - static_cast<uint32_t>(src1.rawData());
+        int32_t sdiff = static_cast<int32_t>(udiff);
+        if (sdiff < 0) {
+            udiff = 0u - udiff;
+        }
+        sdst = static_cast<ScalarRegI32>(udiff);
         scc = sdst.rawData() ? 1 : 0;
 
         sdst.write();
