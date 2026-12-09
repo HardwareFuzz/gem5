@@ -2124,13 +2124,13 @@ namespace VegaISA
     Inst_DS__DS_SWIZZLE_B32::Inst_DS__DS_SWIZZLE_B32(InFmt_DS *iFmt)
         : Inst_DS(iFmt, "ds_swizzle_b32")
     {
+        setFlag(MemoryRef);
         /**
          * While this operation doesn't actually use DS storage we classify
          * it as a load here because it does a writeback to a VGPR, which
          * fits in better with the LDS pipeline logic.
          */
-         setFlag(Load);
-         setFlag(ALU);
+        setFlag(Load);
     } // Inst_DS__DS_SWIZZLE_B32
 
     Inst_DS__DS_SWIZZLE_B32::~Inst_DS__DS_SWIZZLE_B32()
@@ -2157,7 +2157,7 @@ namespace VegaISA
         gpuDynInst->latency.set(gpuDynInst->computeUnit()
                                 ->cyclesToTicks(Cycles(24)));
 
-        ConstVecOperandU32 data(gpuDynInst, extData.DATA0);
+        ConstVecOperandU32 data(gpuDynInst, extData.ADDR);
         VecOperandU32 vdst(gpuDynInst, extData.VDST);
         /**
          * The "DS pattern" is comprised of both offset fields. That is, the
