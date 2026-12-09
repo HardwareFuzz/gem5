@@ -6898,10 +6898,10 @@ namespace VegaISA
                 } else if (std::fpclassify(src1[lane]) == FP_ZERO
                            && std::fpclassify(src2[lane]) == FP_ZERO) {
                     vdst[lane]
-                        = std::numeric_limits<VecElemF64>::signaling_NaN();
+                        = -std::numeric_limits<VecElemF64>::quiet_NaN();
                 } else if (std::isinf(src1[lane]) && std::isinf(src2[lane])) {
                     vdst[lane]
-                        = std::numeric_limits<VecElemF64>::signaling_NaN();
+                        = -std::numeric_limits<VecElemF64>::quiet_NaN();
                 } else if (std::fpclassify(src1[lane]) == FP_ZERO
                            || std::isinf(src2[lane])) {
                     vdst[lane] = sign_out ? -INFINITY : +INFINITY;
@@ -6909,9 +6909,7 @@ namespace VegaISA
                            || std::fpclassify(src2[lane]) == FP_ZERO) {
                     vdst[lane] = sign_out ? -0.0 : +0.0;
                 } else if (exp2 - exp1 < -1075) {
-                    vdst[lane] = src0[lane];
-                } else if (exp1 == 2047) {
-                    vdst[lane] = src0[lane];
+                    vdst[lane] = sign_out ? -0.0 : +0.0;
                 } else {
                     vdst[lane] = sign_out ? -std::fabs(src0[lane])
                         : std::fabs(src0[lane]);
