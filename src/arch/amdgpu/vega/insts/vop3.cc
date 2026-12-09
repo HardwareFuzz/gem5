@@ -7190,8 +7190,29 @@ namespace VegaISA
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
                 if (bits(vcc.rawData(), lane)) {
-                    vdst[lane] = std::pow(2, 64)
-                        * std::fma(src0[lane], src1[lane], src2[lane]);
+                    int e0 = 0, e1 = 0, e2 = 0;
+                    std::frexp(src0[lane], &e0);
+                    std::frexp(src1[lane], &e1);
+                    std::frexp(src2[lane], &e2);
+                    if (std::isfinite(src0[lane]) && std::isfinite(src1[lane])
+                        && std::isfinite(src2[lane]) && e2 <= 959) {
+                        if (e0 <= e1 && e0 <= 959) {
+                            vdst[lane] = std::fma(std::ldexp(src0[lane], 64),
+                                                  src1[lane],
+                                                  std::ldexp(src2[lane], 64));
+                        } else if (e1 <= 959) {
+                            vdst[lane] = std::fma(src0[lane],
+                                                  std::ldexp(src1[lane], 64),
+                                                  std::ldexp(src2[lane], 64));
+                        } else {
+                            vdst[lane] = std::ldexp(
+                                std::fma(src0[lane], src1[lane], src2[lane]),
+                                64);
+                        }
+                    } else {
+                        vdst[lane] = std::ldexp(
+                            std::fma(src0[lane], src1[lane], src2[lane]), 64);
+                    }
                 } else {
                     vdst[lane] = std::fma(src0[lane], src1[lane], src2[lane]);
                 }
