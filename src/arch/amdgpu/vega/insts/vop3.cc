@@ -126,7 +126,14 @@ namespace VegaISA
 
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
-                vdst[lane] = src0[lane] + src1[lane];
+                VecElemF32 res = omodModifier(
+                    static_cast<VecElemF32>(src0[lane] + src1[lane]),
+                    extData.OMOD);
+                if (instData.CLAMP) {
+                    res = (std::isnan(res) || res <= 0.0f) ? 0.0f
+                        : (res >= 1.0f ? 1.0f : res);
+                }
+                vdst[lane] = res;
             }
         }
 
@@ -5426,7 +5433,15 @@ namespace VegaISA
 
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
-                vdst[lane] = std::fma(src0[lane], src1[lane], src2[lane]);
+                VecElemF32 res = omodModifier(
+                    static_cast<VecElemF32>(
+                        std::fma(src0[lane], src1[lane], src2[lane])),
+                    extData.OMOD);
+                if (instData.CLAMP) {
+                    res = (std::isnan(res) || res <= 0.0f) ? 0.0f
+                        : (res >= 1.0f ? 1.0f : res);
+                }
+                vdst[lane] = res;
             }
         }
 
@@ -5812,7 +5827,15 @@ namespace VegaISA
 
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
-                vdst[lane] = std::fma(src0[lane], src1[lane], src2[lane]);
+                VecElemF32 res = omodModifier(
+                    static_cast<VecElemF32>(
+                        std::fma(src0[lane], src1[lane], src2[lane])),
+                    extData.OMOD);
+                if (instData.CLAMP) {
+                    res = (std::isnan(res) || res <= 0.0f) ? 0.0f
+                        : (res >= 1.0f ? 1.0f : res);
+                }
+                vdst[lane] = res;
             }
         }
 
