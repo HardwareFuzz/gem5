@@ -343,20 +343,13 @@ namespace VegaISA
 
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
-                int exp;
-                std::frexp(src[lane],&exp);
-                if (std::isnan(src[lane])) {
+                double val = static_cast<double>(src[lane]);
+                if (std::isnan(val) || val <= 0.0) {
                     vdst[lane] = 0;
-                } else if (std::isinf(src[lane])) {
-                    if (std::signbit(src[lane])) {
-                        vdst[lane] = 0;
-                    } else {
-                        vdst[lane] = UINT_MAX;
-                    }
-                } else if (exp > 31) {
+                } else if (val >= 4294967296.0) {
                     vdst[lane] = UINT_MAX;
                 } else {
-                    vdst[lane] = (VecElemU32)src[lane];
+                    vdst[lane] = (VecElemU32)val;
                 }
             }
         }
@@ -841,20 +834,13 @@ namespace VegaISA
 
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
-                int exp;
-                std::frexp(src[lane],&exp);
-                if (std::isnan(src[lane])) {
+                double val = static_cast<double>(src[lane]);
+                if (std::isnan(val) || val <= 0.0) {
                     vdst[lane] = 0;
-                } else if (std::isinf(src[lane])) {
-                    if (std::signbit(src[lane])) {
-                        vdst[lane] = 0;
-                    } else {
-                        vdst[lane] = UINT_MAX;
-                    }
-                } else if (exp > 31) {
+                } else if (val >= 4294967296.0) {
                     vdst[lane] = UINT_MAX;
                 } else {
-                    vdst[lane] = (VecElemU32)src[lane];
+                    vdst[lane] = (VecElemU32)val;
                 }
             }
         }
