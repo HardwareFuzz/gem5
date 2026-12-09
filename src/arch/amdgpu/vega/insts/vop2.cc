@@ -1881,7 +1881,7 @@ namespace VegaISA
 
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
-                vdst[lane] = src1[lane] >> src0[lane];
+                vdst[lane] = src1[lane] >> bits(src0[lane], 3, 0);
             }
         }
 
@@ -1919,7 +1919,7 @@ namespace VegaISA
 
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
             if (wf->execMask(lane)) {
-                vdst[lane] = src1[lane] >> src0[lane];
+                vdst[lane] = src1[lane] >> bits(src0[lane], 3, 0);
             }
         }
 
