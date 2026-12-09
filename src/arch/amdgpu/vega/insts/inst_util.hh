@@ -370,7 +370,7 @@ namespace VegaISA
             localRowOffset = (localRowOffset + count + ROW_SIZE) % ROW_SIZE;
             newLane = ((rowNum * ROW_SIZE) | localRowOffset);
         } else if (dppCtrl == SQ_DPP_WF_SL1) { // DPP_WF_SL1
-            if ((currLane >= 0) && (currLane < NumVecElemPerVecReg)) {
+            if ((currLane >= 0) && (currLane < NumVecElemPerVecReg - 1)) {
                 newLane += 1;
             } else {
                 outOfBounds = true;
@@ -428,10 +428,11 @@ namespace VegaISA
      * instructions to do operations within a register.
      */
     template<typename T>
-    void processDPP(GPUDynInstPtr gpuDynInst, InFmt_VOP_DPP dppInst,
-                    T & src0)
+    uint64_t processDPP(GPUDynInstPtr gpuDynInst, InFmt_VOP_DPP dppInst,
+                        T & src0)
     {
         // local variables
+        uint64_t validMask = 0;
         SqDPPVals dppCtrl = (SqDPPVals)dppInst.DPP_CTRL;
         int boundCtrl = dppInst.BC;
         int bankMask = dppInst.BANK_MASK;
@@ -513,12 +514,16 @@ namespace VegaISA
                 } else {
                     threadValid = 0;
                 }
-            } else if (!gpuDynInst->wavefront()->execMask(lane)) {
+            } else if (!gpuDynInst->wavefront()->execMask(outLane)) {
                 if (boundCtrl == 1) {
                     zeroSrc = true;
                 } else {
                     threadValid = 0;
                 }
+            }
+
+            if (threadValid != 0) {
+                validMask |= (1ULL << lane);
             }
 
             if (threadValid != 0 && !outOfBounds && !zeroSrc) {
@@ -533,6 +538,8 @@ namespace VegaISA
             outOfBounds = false;
             zeroSrc = false;
         }
+
+        return validMask;
     }
 
     /**
@@ -541,8 +548,8 @@ namespace VegaISA
      * VOP2/VOPC instructions to do operations within a register.
      */
     template<typename T>
-    void processDPP(GPUDynInstPtr gpuDynInst, InFmt_VOP_DPP dppInst,
-                    T & src0, T & src1)
+    uint64_t processDPP(GPUDynInstPtr gpuDynInst, InFmt_VOP_DPP dppInst,
+                        T & src0, T & src1)
     {
         /**
          * STEP 1b: check if the absolute value (ABS) or negation (NEG) tags
@@ -561,7 +568,7 @@ namespace VegaISA
         // Since only difference for VOP1 and VOP2/VOPC instructions is SRC1,
         // which is only used for negation/absolute value, call other version
         // to do everything else.
-        processDPP(gpuDynInst, dppInst, src0);
+        return processDPP(gpuDynInst, dppInst, src0);
     }
 
     /**

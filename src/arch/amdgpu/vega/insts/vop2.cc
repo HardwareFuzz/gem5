@@ -124,10 +124,12 @@ namespace VegaISA
                     extData.iFmt_VOP_DPP.BANK_MASK,
                     extData.iFmt_VOP_DPP.ROW_MASK);
 
-            processDPP(gpuDynInst, extData.iFmt_VOP_DPP, src0_dpp, src1);
+            vdst.read();
+            uint64_t dppValid = processDPP(gpuDynInst, extData.iFmt_VOP_DPP,
+                                           src0_dpp, src1);
 
             for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
-                if (wf->execMask(lane)) {
+                if (wf->execMask(lane) && bits(dppValid, lane)) {
                     vdst[lane] = src0_dpp[lane] + src1[lane];
                 }
             }
@@ -1013,12 +1015,14 @@ namespace VegaISA
 
         fatal_if(isSDWAInst(), "SDWA not supported for V_DOT2C_F32_BF16");
 
+        uint64_t dppValid = ~0ULL;
         VecElemU32 src0d[NumVecElemPerVecReg];
         if (isDPPInst()) {
             VecOperandU32 src0_dpp(gpuDynInst, extData.iFmt_VOP_DPP.SRC0);
             src0_dpp.read();
 
-            processDPP(gpuDynInst, extData.iFmt_VOP_DPP, src0_dpp, src1);
+            dppValid = processDPP(gpuDynInst, extData.iFmt_VOP_DPP,
+                                  src0_dpp, src1);
             for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
                 src0d[lane] = src0_dpp[lane];
             }
@@ -1029,7 +1033,7 @@ namespace VegaISA
         }
 
         for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
-            if (wf->execMask(lane)) {
+            if (wf->execMask(lane) && bits(dppValid, lane)) {
                 AMDGPU::mxbfloat16 a1, a2, b1, b2;
                 a1.data = uint16_t(bits(src0d[lane], 15, 0));
                 a2.data = uint16_t(bits(src0d[lane], 31, 16));
@@ -1091,10 +1095,11 @@ namespace VegaISA
                     extData.iFmt_VOP_DPP.BANK_MASK,
                     extData.iFmt_VOP_DPP.ROW_MASK);
 
-            processDPP(gpuDynInst, extData.iFmt_VOP_DPP, src0_dpp, src1);
+            uint64_t dppValid = processDPP(gpuDynInst, extData.iFmt_VOP_DPP,
+                                           src0_dpp, src1);
 
             for (int lane = 0; lane < NumVecElemPerVecReg; ++lane) {
-                if (wf->execMask(lane)) {
+                if (wf->execMask(lane) && bits(dppValid, lane)) {
                     vdst[lane] = std::fma(src0_dpp[lane], src1[lane],
                                           vdst[lane]);
                 }
